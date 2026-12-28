@@ -1,0 +1,71 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<title>مخططي 2027</title>
+<style>
+:root{--bg:#fbf7f0;--card:#fffdf9;--ink:#46312b;--mut:#97857a;--line:#e6dacb;--rose:#f1d6d4;--lav:#e5ddef;--sage:#dfe7d8;--acc:#7a3341}
+*{box-sizing:border-box;font-family:-apple-system,"Geeza Pro",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;padding:env(safe-area-inset-top) 0 90px}
+main{max-width:960px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.w{grid-column:1/-1}section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+h1,h2{font-family:"Times New Roman","Geeza Pro",serif;margin:0 0 8px}h2{font-size:20px;color:var(--acc)}
+input,textarea,button{font-size:17px;color:inherit}
+input[type=text],textarea{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 2px}
+textarea{min-height:110px}
+button{border:1px solid var(--line);background:var(--card);border-radius:14px;min-height:44px;padding:6px 14px}
+.on{background:var(--rose)}
+.row{display:flex;gap:8px;align-items:center}.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.done{text-decoration:line-through;color:var(--mut)}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:120px;font-size:15px;padding:4px}
+progress{width:100%;accent-color:var(--acc)}
+.g7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.g7 button{padding:4px}
+.ph{aspect-ratio:1;border-radius:16px;background:var(--lav) center/cover;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--mut);position:relative}
+.ph input{position:absolute;inset:0;opacity:0}
+.hab{overflow-x:auto}.hab td button{min-width:34px;min-height:34px;padding:0;border-radius:9px}
+</style>
+<main id="m"></main><nav id="n"></nav>
+<script>
+const KEY='p27',AM='كانون الثاني,شباط,آذار,نيسان,أيار,حزيران,تموز,آب,أيلول,تشرين الأول,تشرين الثاني,كانون الأول'.split(','),WD='الأحد,الاثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت'.split(',');
+let S={};try{S=JSON.parse(localStorage[KEY]||'{}')}catch(e){}
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch(e){alert('الذاكرة ممتلئة، احذفي بعض الصور')}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const MIN=new Date(2026,11,26),MAX=new Date(2027,11,31),clamp=d=>d<MIN?new Date(MIN):d>MAX?new Date(MAX):d;
+let now=new Date();now.setHours(0,0,0,0);let D=now<MIN||now>MAX?new Date(2027,0,1):now,V='day';
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const card=(title,...c)=>el('section',{},el('h2',{textContent:title}),...c);
+const wide=x=>(x.classList.add('w'),x);
+const field=(k,tag='input',ph='')=>el(tag,{value:S[k]||'',placeholder:ph,...(tag=='input'?{type:'text'}:{}),oninput:e=>{S[k]=e.target.value;save()}});
+function list(title,k){const a=S[k]||[],box=card(title);
+ if(a.length)box.append(el('progress',{max:a.length,value:a.filter(x=>x.d).length}));
+ a.forEach((x,i)=>box.append(el('div',{className:'row'},el('input',{type:'checkbox',checked:x.d,onchange:()=>{x.d=!x.d;save();draw()}}),el('input',{type:'text',value:x.t,className:x.d?'done':'',oninput:e=>{x.t=e.target.value;save()}}),el('button',{textContent:'×',ariaLabel:'حذف',onclick:()=>{a.splice(i,1);save();draw()}}))));
+ const inp=el('input',{type:'text',placeholder:'+ أضيفي',enterKeyHint:'done',onchange:e=>{if(e.target.value.trim()){(S[k]=a).push({t:e.target.value.trim()});save();draw()}}});box.append(inp);return box}
+const move=n=>{if(V=='day')D.setDate(D.getDate()+n);else if(V=='week')D.setDate(D.getDate()+7*n);else D=new Date(2027,D.getMonth()+n,1);D=clamp(D);draw()};
+const head=t=>wide(el('div',{className:'row'},el('button',{textContent:'›',onclick:()=>move(-1)}),el('h1',{textContent:t,style:'flex:1;text-align:center;margin:0'}),el('button',{textContent:'‹',onclick:()=>move(1)})));
+const go=(v,d)=>{V=v;if(d)D=clamp(d);draw();scrollTo(0,0)};
+const views={
+day(){const k='d'+iso(D),hrs=card('الجدول · Schedule');for(let h=6;h<24;h++)hrs.append(el('div',{className:'row'},el('small',{textContent:h+':00',style:'width:48px'}),field(k+'h'+h)));
+ const water=el('div',{className:'g7',style:'grid-template-columns:repeat(8,1fr)'});for(let i=1;i<=8;i++)water.append(el('button',{textContent:'💧',style:(S[k+'w']||0)>=i?'':'opacity:.3',onclick:()=>{S[k+'w']=S[k+'w']==i?i-1:i;save();draw()}}));
+ const mood=el('div',{className:'row'},...['😄','🙂','😐','😔','😣'].map(f=>el('button',{textContent:f,className:S[k+'m']==f?'on':'',onclick:()=>{S[k+'m']=f;save();draw()}})));
+ return[head(WD[D.getDay()]+' '+D.getDate()+' '+AM[D.getMonth()]),list('أهم 3 أولويات · Top 3',k+'p'),list('المهام · To-Do',k+'t'),hrs,card('الماء · Water',water,el('h2',{textContent:'المزاج · Mood'}),mood),card('الامتنان · Gratitude',field(k+'g','textarea')),card('ملاحظات · Notes',field(k+'n','textarea'))]},
+week(){const s=new Date(D);s.setDate(s.getDate()-(s.getDay()+1)%7);const k='w'+iso(s),days=card('أيام الأسبوع · Days');
+ for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const t=S['d'+iso(d)+'t']||[];days.append(el('button',{style:'display:block;width:100%;margin-bottom:6px;text-align:start',textContent:`${WD[d.getDay()]} ${d.getDate()} ${AM[d.getMonth()]}  ·  ${t.filter(x=>x.d).length}/${t.length}`,onclick:()=>go('day',d)}))}
+ return[head('أسبوع '+s.getDate()+' '+AM[s.getMonth()]),list('أهداف الأسبوع · Goals',k+'g'),list('مهام الأسبوع · To-Do',k+'t'),days,card('مراجعة الأسبوع · Review',field(k+'r','textarea'))]},
+month(){const m=D.getMonth(),k='m'+m,g=el('div',{className:'g7'},...'سحنثرخج'.split('').map(x=>el('b',{textContent:x})));
+ for(let i=0;i<(new Date(2027,m,1).getDay()+1)%7;i++)g.append(el('span'));
+ for(let d=1;d<=new Date(2027,m+1,0).getDate();d++){const x=new Date(2027,m,d);g.append(el('button',{textContent:d,className:iso(x)==iso(now)?'on':'',onclick:()=>go('day',x)}))}
+ return[head(AM[m]+' 2027'),wide(card('التقويم · Calendar',g)),list('أهداف الشهر · Goals',k+'g'),list('مواعيد مهمة · Dates',k+'e'),card('تركيز الشهر · Focus',field(k+'f','textarea')),card('مراجعة الشهر · Review',field(k+'r','textarea','شو أنجزت؟ شو بحسّن؟'))]},
+habits(){const m=D.getMonth(),a=S.habits||[],tb=el('table');
+ a.forEach((h,i)=>{const tr=el('tr',{},el('th',{textContent:h,style:'position:sticky;inset-inline-start:0;background:var(--card)',onclick:()=>{if(confirm('حذف العادة؟')){a.splice(i,1);save();draw()}}}));
+  for(let d=1;d<=new Date(2027,m+1,0).getDate();d++){const k=`h${h}-${m}-${d}`;tr.append(el('td',{},el('button',{textContent:d,className:S[k]?'on':'',onclick:e=>{S[k]=!S[k];save();e.target.className=S[k]?'on':''}})))}tb.append(tr)});
+ return[head('عادات '+AM[m]),wide(card('متتبع العادات · Habits',el('div',{className:'hab'},tb),el('input',{type:'text',placeholder:'+ عادة جديدة',onchange:e=>{const v=e.target.value.trim();if(v&&!a.includes(v)){(S.habits=a).push(v);save();draw()}}})))]},
+year(){const file=el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(confirm('استبدال كل البيانات الحالية؟')){S=o;save();draw()}}catch(x){alert('ملف غير صالح')}}});
+ return[wide(el('h1',{textContent:'سنتي 2027'})),list('أهداف السنة · Yearly Goals','yg'),list('أولوياتي · Priorities','yp'),card('كلمة السنة · Word',field('word')),card('رؤيتي · My Vision',field('vision','textarea')),list('تواريخ مهمة · Dates','yd'),
+ card('نسخة احتياطية · Backup',el('button',{textContent:'تصدير بياناتي',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),download:'planner-backup.json'});a.click()}}),el('p',{textContent:'استرجاع من ملف:'}),file)]},
+vision(){const g=el('div',{className:'w',style:'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))'});
+ for(let i=0;i<10;i++){const k='img'+i,t=el('div',{className:'ph',textContent:S[k]?'':'+'},el('input',{type:'file',accept:'image/*',onchange:async e=>{const b=await createImageBitmap(e.target.files[0]),r=Math.min(1,700/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*r,height:b.height*r});c.getContext('2d').drawImage(b,0,0,c.width,c.height);S[k]=c.toDataURL('image/jpeg',.7);save();draw()}}));if(S[k])t.style.backgroundImage=`url(${S[k]})`;g.append(t)}
+ return[wide(el('h1',{textContent:'لوحة رؤيتي لعام 2027 · My Vision Board'})),g]}};
+const tabs={day:'اليوم',week:'الأسبوع',month:'الشهر',year:'السنة',habits:'العادات',vision:'رؤيتي'};
+function draw(){m.replaceChildren(...views[V]());n.replaceChildren(...Object.entries(tabs).map(([v,t])=>el('button',{textContent:t,className:v==V?'on':'',onclick:()=>go(v)})))}
+draw();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></html>
